@@ -222,23 +222,30 @@ function player(round) {
 function showComments(round) {
   const body = document.querySelector("#comments-body");
   const sections = categories.map((name, i) => {
-    const comment = round.self[i].comment;
-    const comments = round.group?.[i].comments;
-    if (!comment && !comments?.length) return null;
+    const { comment, score } = round.self[i];
+    const group = round.group?.[i];
     const section = document.createElement("section");
     const heading = document.createElement("h3");
     heading.textContent = name;
+    const ownScore = document.createElement("span");
+    ownScore.textContent = `Selbst: ${score}`;
+    heading.append(ownScore);
+    if (group) {
+      const average = document.createElement("span");
+      average.textContent = `Gruppe Ø: ${group.score.toLocaleString("de-CH", { maximumFractionDigits: 2 })}`;
+      heading.append(average);
+    }
     section.append(heading);
     if (comment) {
       const self = document.createElement("p");
       self.textContent = `Selbst: ${comment}`;
       section.append(self);
     }
-    if (comments?.length) {
+    if (group?.comments.length) {
       const label = document.createElement("p");
       label.textContent = "Kommentare aus der Runde";
       const list = document.createElement("ul");
-      for (const comment of comments) {
+      for (const comment of group.comments) {
         const item = document.createElement("li");
         item.textContent = comment;
         list.append(item);
@@ -246,9 +253,8 @@ function showComments(round) {
       section.append(label, list);
     }
     return section;
-  }).filter(Boolean);
+  });
   body.replaceChildren(...sections);
-  if (!sections.length) body.textContent = "Keine Kommentare vorhanden.";
   dialog.showModal();
 }
 
@@ -263,8 +269,10 @@ function projector(round) {
   } else if (round.phase === "voting") {
     const ready = round.received === round.total;
     screen.innerHTML = hero("LIVE · ABSTIMMUNG", round.target, "Die Runde stimmt ab. Bis zur Auflösung bleiben die Bewertungen geheim.") +
-      `<div class="panel progress"><strong>${round.received} / ${round.total}</strong><p>Bewertungen eingegangen</p>
-        <progress value="${round.received}" max="${round.total}" aria-label="Eingegangene Bewertungen"></progress></div>
+      `<div class="live-vote">${portrait(round.target)}
+        <div class="panel progress"><strong>${round.received} / ${round.total}</strong><p>Bewertungen eingegangen</p>
+          <progress value="${round.received}" max="${round.total}" aria-label="Eingegangene Bewertungen"></progress></div>
+      </div>
         <div class="controls"><button id="reveal" class="primary" data-ready="${ready}" ${ready ? "" : "disabled"}>Selbstbewertung zeigen</button></div>`;
   } else {
     screen.innerHTML = `<div class="results">
@@ -297,7 +305,10 @@ function render() {
   if (renderedRound === key) return;
   renderedRound = key;
   if (admin) projector(round);
-  else player(round);
+  else {
+    player(round);
+    window.scrollTo(0, 0);
+  }
 }
 
 logout.addEventListener("click", signOut);

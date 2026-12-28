@@ -4,7 +4,7 @@ Acht Personen, sechs Kategorien und eine gemeinsame Auflösung. Die Teilnehmende
 
 1. Auf dem Handy den eigenen Namen wählen, den gemeinsamen Gruppencode eingeben und warten, bis die Spielleitung eine Person auswählt.
 2. Jede Person vergibt pro Kategorie eine Note von 1 bis 6. Kommentare sind freiwillig. Wer gerade bewertet wird, füllt denselben Stimmzettel für sich selbst aus. Nach dem Absenden erscheint ein Wartescreen, bis die Spielleitung die nächste Runde startet.
-3. Sobald alle acht Stimmen da sind, zeigt die Spielleitung zuerst die Selbstbewertung und danach den Schnitt der sieben anderen im Spinnendiagramm. Der Kommentar-Dialog zeigt nur Beiträge der jeweils freigegebenen Stufe. Die Gruppenkommentare erscheinen ohne Namen, ausser jemand nennt sich im Freitext selbst.
+3. Neben dem Stimmenzähler erscheint das Foto der bewerteten Person. Sobald alle acht Stimmen da sind, zeigt die Spielleitung zuerst die Selbstbewertung und danach den Schnitt der sieben anderen im Spinnendiagramm. Der Kommentar-Dialog zeigt zu jeder Kategorie die bereits freigegebenen Noten und Kommentare. Die Gruppenkommentare erscheinen ohne Namen, ausser jemand nennt sich im Freitext selbst.
 4. Nach dem Gruppenschnitt gelangt die Spielleitung über «Zurück zur Admin-Startseite» zur Auswahl der nächsten Person.
 
 ## Einmalig einrichten
