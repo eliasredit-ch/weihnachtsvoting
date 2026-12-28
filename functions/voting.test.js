@@ -40,19 +40,18 @@ test("does not return individual ballots to participants and reveals self before
   assert.equal(publicState(event, "Elias").round.group, undefined);
   const group = publicState(event, admin).round.group[0];
   assert.equal(group.score, 10 / 7);
-  assert.equal(group.comments.length, 7);
-  assert.equal(group.comments.includes("Tim text"), false);
+  assert.deepEqual(group.comments, names.filter((name) => name !== "Tim").map((name) => `${name}: ${name} text`));
 });
 
 test("counts scores without comments and only shows non-empty comments", () => {
   let event = vote(start(), "Tim", categories.map(() => ({ score: 6 })));
   for (const name of names.filter((name) => name !== "Tim")) {
-    event = vote(event, name, name === "Elias" ? entries(4, " Super ") : entries(2, "  "));
+    event = vote(event, name, name === "Sebi" ? entries(4, " Super ") : entries(2, "  "));
   }
   event = reveal(event, "voting");
   assert.deepEqual(publicState(event, admin).round.self[0], { score: 6, comment: "" });
   event = reveal(event, "self");
-  assert.deepEqual(publicState(event, admin).round.group[0], { score: 16 / 7, comments: ["Super"] });
+  assert.deepEqual(publicState(event, admin).round.group[0], { score: 16 / 7, comments: ["Sebi: Super"] });
 });
 
 test("blocks unauthorized, incomplete, duplicate and stale state transitions", () => {

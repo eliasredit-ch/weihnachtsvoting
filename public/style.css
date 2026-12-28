@@ -56,8 +56,9 @@ button:disabled { opacity: .48; cursor: not-allowed; }
 .submit button { width: 100%; }
 .controls { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
 .controls select { min-width: min(13rem, 100%); margin-top: 4px; }
-.live-vote { display: grid; grid-template-columns: 40% minmax(0, 1fr); align-items: center; gap: 16px; max-width: 54rem; }
-.live-vote .result-portrait { min-height: 0; aspect-ratio: 1; width: 100%; align-self: center; grid-row: auto; }
+.live-vote { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: clamp(16px, 4vw, 56px); }
+.live-status { text-align: left; }
+.live-vote .result-portrait { min-height: 0; aspect-ratio: 1; width: 100%; max-height: max(18rem, 100dvh - 12rem); align-self: center; grid-row: auto; }
 .live-vote .result-portrait img { position: absolute; inset: 0; }
 .live-vote figcaption { display: none; }
 .progress { overflow-wrap: anywhere; }
@@ -107,6 +108,10 @@ dialog::backdrop { background: #000b; }
   .chart { grid-column: 2; grid-row: 1; }
 }
 @media (max-width: 720px) {
+  .live-vote { gap: 12px; }
+  .live-status { display: contents; }
+  .live-status .hero, .live-status .controls { grid-column: 1 / -1; margin: 0; }
+  .live-vote .result-portrait { grid-column: 2; grid-row: 2; }
   .person-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .progress strong { font-size: clamp(2rem, 9vw, 3rem); }
   .progress p { font-size: .875rem; }

@@ -210,7 +210,7 @@ function player(round) {
   }
   const self = round.target === identity.actor;
   screen.innerHTML = hero(self ? "SELBSTBEWERTUNG" : "DEIN STIMMZETTEL", self ? "Jetzt bist du dran." : `Bewerte ${round.target}.`,
-    "1 ist die tiefste Note, 6 die höchste. Deine Antworten bleiben bis zur Auflösung geheim.") + votingForm();
+    "1 ist die tiefste Note, 6 die höchste. Bei der Auflösung erscheinen deine Kommentare mit deinem gewählten Namen.") + votingForm();
   screen.querySelector("#ballot").addEventListener("submit", (event) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
@@ -238,7 +238,7 @@ function showComments(round) {
     section.append(heading);
     if (comment) {
       const self = document.createElement("p");
-      self.textContent = `Selbst: ${comment}`;
+      self.textContent = `${round.target} (Selbstbewertung): ${comment}`;
       section.append(self);
     }
     if (group?.comments.length) {
@@ -268,12 +268,15 @@ function projector(round) {
     screen.innerHTML = hero("SPIELLEITUNG · PROJEKTOR", "Bühne frei.", "Die Jungs stimmen auf ihren Handys ab. Die Auflösung erscheint hier.") + startForm();
   } else if (round.phase === "voting") {
     const ready = round.received === round.total;
-    screen.innerHTML = hero("LIVE · ABSTIMMUNG", round.target, "Die Runde stimmt ab. Bis zur Auflösung bleiben die Bewertungen geheim.") +
-      `<div class="live-vote">${portrait(round.target)}
+    screen.innerHTML = `<div class="live-vote">
+      <div class="live-status">
+        ${hero("LIVE · ABSTIMMUNG", round.target, "Die Runde stimmt ab. Bis zur Auflösung bleiben die Bewertungen geheim.")}
         <div class="panel progress"><strong>${round.received} / ${round.total}</strong><p>Bewertungen eingegangen</p>
           <progress value="${round.received}" max="${round.total}" aria-label="Eingegangene Bewertungen"></progress></div>
+        <div class="controls"><button id="reveal" class="primary" data-ready="${ready}" ${ready ? "" : "disabled"}>Selbstbewertung zeigen</button></div>
       </div>
-        <div class="controls"><button id="reveal" class="primary" data-ready="${ready}" ${ready ? "" : "disabled"}>Selbstbewertung zeigen</button></div>`;
+      ${portrait(round.target)}
+    </div>`;
   } else {
     screen.innerHTML = `<div class="results">
       ${portrait(round.target)}

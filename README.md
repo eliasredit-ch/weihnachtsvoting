@@ -4,7 +4,7 @@ Acht Personen, sechs Kategorien und eine gemeinsame Auflösung. Die Teilnehmende
 
 1. Auf dem Handy den eigenen Namen wählen, den gemeinsamen Gruppencode eingeben und warten, bis die Spielleitung eine Person auswählt.
 2. Jede Person vergibt pro Kategorie eine Note von 1 bis 6. Kommentare sind freiwillig. Wer gerade bewertet wird, füllt denselben Stimmzettel für sich selbst aus. Nach dem Absenden erscheint ein Wartescreen, bis die Spielleitung die nächste Runde startet.
-3. Neben dem Stimmenzähler erscheint das Foto der bewerteten Person. Sobald alle acht Stimmen da sind, zeigt die Spielleitung zuerst die Selbstbewertung und danach den Schnitt der sieben anderen im Spinnendiagramm. Der Kommentar-Dialog zeigt zu jeder Kategorie die bereits freigegebenen Noten und Kommentare. Die Gruppenkommentare erscheinen ohne Namen, ausser jemand nennt sich im Freitext selbst.
+3. Neben dem Stimmenzähler erscheint das Foto der bewerteten Person. Sobald alle acht Stimmen da sind, zeigt die Spielleitung zuerst die Selbstbewertung und danach den Schnitt der sieben anderen im Spinnendiagramm. Der Kommentar-Dialog zeigt zu jeder Kategorie die bereits freigegebenen Noten und Kommentare. Bei jedem Kommentar steht der beim Anmelden gewählte Name.
 4. Nach dem Gruppenschnitt gelangt die Spielleitung über «Zurück zur Admin-Startseite» zur Auswahl der nächsten Person.
 
 ## Einmalig einrichten
@@ -28,7 +28,7 @@ Teile die Pages-Startseite mit der Gruppe. Für den Projektor öffnest du diesel
 
 ## Daten
 
-Stimmen und Kommentare liegen in Firestore und sind nicht Bestandteil von GitHub Pages. Die API liefert den Teilnehmenden keine einzelnen Stimmzettel, auch nicht für den gewählten Namen. Die Spielleitung sieht zunächst nur die Anzahl eingegangener Stimmen, danach die Selbstbewertung und den Gruppenschnitt mit anonymen Kommentaren. Personen mit Zugriff auf das Firebase-Projekt können die gespeicherten Stimmen unabhängig von der Spielphase einsehen.
+Stimmen und Kommentare liegen in Firestore und sind nicht Bestandteil von GitHub Pages. Die API liefert den Teilnehmenden keine einzelnen Stimmzettel, auch nicht für den gewählten Namen. Die Spielleitung sieht zunächst nur die Anzahl eingegangener Stimmen, danach die Selbstbewertung und den Gruppenschnitt mit namentlichen Kommentaren. Die Einzelnoten der anderen bleiben verborgen. Personen mit Zugriff auf das Firebase-Projekt können die gespeicherten Stimmen unabhängig von der Spielphase einsehen.
 
 Beim Start einer neuen Runde archiviert das Backend die vorherige Runde unter `voting/current/archive`. Für einen neuen Anlass kannst du das Dokument `voting/current` **inklusive der Unterkollektion `archive`** in der Firebase-Konsole vollständig löschen und neue Codes setzen. Dabei gehen die alten Bewertungen unwiderruflich verloren.
 

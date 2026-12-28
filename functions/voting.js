@@ -85,12 +85,12 @@ function publicState(event, actor) {
   };
   if (actor === admin && (phase === "self" || phase === "group")) round.self = votes[target];
   if (actor === admin && phase === "group") {
-    const group = names.filter((name) => name !== target).map((name) => votes[name]);
+    const group = names.filter((name) => name !== target);
     round.group = categories.map((_, index) => {
-      const entries = group.map((entries) => entries[index]);
+      const entries = group.map((name) => votes[name][index]);
       return {
         score: entries.reduce((sum, entry) => sum + entry.score, 0) / entries.length,
-        comments: entries.map((entry) => entry.comment).filter(Boolean).sort((a, b) => a.localeCompare(b, "de")),
+        comments: entries.flatMap(({ comment }, i) => comment ? [`${group[i]}: ${comment}`] : []),
       };
     });
   }
