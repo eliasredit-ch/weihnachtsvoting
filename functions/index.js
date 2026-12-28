@@ -1,31 +1,15 @@
-const { timingSafeEqual } = require("node:crypto");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { defineSecret } = require("firebase-functions/params");
 const { onRequest } = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
-const { names, admin, VoteError, transition, publicState } = require("./voting");
+const { VoteError, authenticate, transition, publicState } = require("./voting");
 
 initializeApp();
 const invites = defineSecret("VOTING_INVITES");
 const db = getFirestore();
 const event = db.collection("voting").doc("current");
 const actions = new Set(["state", "start", "vote", "reveal"]);
-const actors = [...names, admin];
-
-function authenticate(actor, code) {
-  if (!actors.includes(actor) || typeof code !== "string" || !/^[a-f0-9]{32}$/.test(code)) {
-    throw new VoteError(401, "Name oder Zugangscode stimmt nicht.");
-  }
-  const codes = JSON.parse(invites.value());
-  if (new Set(actors.map((name) => codes?.[name])).size !== actors.length ||
-      !actors.every((name) => typeof codes?.[name] === "string" && /^[a-f0-9]{32}$/.test(codes[name]))) {
-    throw new Error("VOTING_INVITES must contain nine distinct 32-character hex codes.");
-  }
-  if (!timingSafeEqual(Buffer.from(code, "hex"), Buffer.from(codes[actor], "hex"))) {
-    throw new VoteError(401, "Name oder Zugangscode stimmt nicht.");
-  }
-}
 
 exports.voting = onRequest({ region: "europe-west1", cors: true, secrets: [invites], maxInstances: 3 }, async (req, res) => {
   res.set("Cache-Control", "no-store");
@@ -36,7 +20,7 @@ exports.voting = onRequest({ region: "europe-west1", cors: true, secrets: [invit
   try {
     const input = req.body;
     if (!input || !actions.has(input.action)) throw new VoteError(400, "Unbekannte Aktion.");
-    authenticate(input.actor, req.get("Authorization")?.replace(/^Bearer /, ""));
+    authenticate(input.actor, req.get("Authorization")?.replace(/^Bearer /, ""), invites.value());
     if (input.action === "state") {
       res.json(publicState((await event.get()).data(), input.actor));
       return;

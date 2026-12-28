@@ -1,22 +1,35 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { names, admin, categories, transition, publicState } = require("./voting");
+const { names, admin, categories, authenticate, transition, publicState } = require("./voting");
 
 const entries = (score, comment) => categories.map(() => ({ score, comment }));
 const start = (target = "Tim") => transition(undefined, admin, { action: "start", target, version: 0 });
 const vote = (event, name, input) => transition(event, name, { action: "vote", roundId: 1, entries: input });
 const reveal = (event, phase, actor = admin) => transition(event, actor, { action: "reveal", roundId: 1, phase });
 
-test("keeps other ballots hidden and reveals self before the group without counting self", () => {
+test("accepts one code for all participants but requires a separate admin code", () => {
+  const groupCode = "a".repeat(32);
+  const adminCode = "b".repeat(32);
+  const secret = JSON.stringify({ Gruppe: groupCode, Admin: adminCode });
+  for (const name of names) authenticate(name, groupCode, secret);
+  authenticate(admin, adminCode, secret);
+  assert.throws(() => authenticate(admin, groupCode, secret), { status: 401 });
+  assert.throws(() => authenticate("Elias", adminCode, secret), { status: 401 });
+  assert.throws(() => authenticate("Unknown", groupCode, secret), { status: 401 });
+  assert.throws(() => authenticate(admin, groupCode, JSON.stringify({ Gruppe: groupCode, Admin: groupCode })), /distinct/);
+});
+
+test("does not return individual ballots to participants and reveals self before the group without counting self", () => {
   let event = start();
   for (const [index, name] of names.entries()) event = vote(event, name, entries(name === "Tim" ? 6 : index % 2 + 1, `${name} text`));
   const closed = publicState(event, "Elias").round;
   assert.equal(closed.received, 8);
-  assert.equal(closed.ownBallot[0].comment, "Elias text");
+  assert.equal(closed.hasVoted, true);
+  assert.equal(closed.ownBallot, undefined);
   assert.equal(closed.self, undefined);
   assert.equal(closed.group, undefined);
-  assert.equal(JSON.stringify(closed).includes("Tim text"), false);
-  assert.equal(publicState(event, admin).round.ownBallot, null);
+  assert.equal(JSON.stringify(closed).includes(" text"), false);
+  assert.equal(publicState(event, admin).round.ownBallot, undefined);
   assert.equal(publicState(event, admin).round.self, undefined);
   event = reveal(event, "voting");
   const self = publicState(event, admin).round;
@@ -48,7 +61,7 @@ test("blocks unauthorized, incomplete, duplicate and stale state transitions", (
   assert.throws(() => vote(event, "Elias", entries(3, "Zu spät")), { status: 409 });
   event = reveal(event, "self");
   const next = transition(event, admin, { action: "start", target: "Fabio", version: 1 });
-  assert.equal(publicState(next, "Fabio").round.ownBallot, null);
+  assert.equal(publicState(next, "Fabio").round.hasVoted, false);
   assert.throws(() => vote(next, "Fabio", entries(3, "Alte Runde")), { status: 409 });
   assert.throws(() => transition(next, admin, { action: "start", target: "Tim", version: 1 }), { status: 409 });
 });

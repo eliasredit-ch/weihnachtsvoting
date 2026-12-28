@@ -1,11 +1,29 @@
+const { timingSafeEqual } = require("node:crypto");
+
 const names = ["Elias", "Fabio", "Gianluca", "Jonas", "Michi", "Noah", "Sebastian", "Tim"];
 const categories = ["Dating", "Sidequests", "Karriere", "Selbstentwicklung", "Fits", "Lacher"];
 const admin = "Admin";
+const isCode = (value) => typeof value === "string" && /^[a-f0-9]{32}$/.test(value);
 
 class VoteError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
+  }
+}
+
+function authenticate(actor, code, secret) {
+  const denied = "Name oder Zugangscode stimmt nicht.";
+  if ((actor !== admin && !names.includes(actor)) || !isCode(code)) {
+    throw new VoteError(401, denied);
+  }
+  const codes = JSON.parse(secret);
+  if (!isCode(codes?.Gruppe) || !isCode(codes?.[admin]) || codes.Gruppe === codes[admin]) {
+    throw new Error("VOTING_INVITES must contain distinct 32-character hex codes for Gruppe and Admin.");
+  }
+  const expected = actor === admin ? codes[admin] : codes.Gruppe;
+  if (!timingSafeEqual(Buffer.from(code, "hex"), Buffer.from(expected, "hex"))) {
+    throw new VoteError(401, denied);
   }
 }
 
@@ -62,7 +80,7 @@ function publicState(event, actor) {
   const { id, target, phase, votes } = event.round;
   const round = {
     id, target, phase, received: Object.keys(votes).length, total: names.length,
-    ownBallot: votes[actor] ?? null,
+    hasVoted: Object.hasOwn(votes, actor),
   };
   if (actor === admin && (phase === "self" || phase === "group")) round.self = votes[target];
   if (actor === admin && phase === "group") {
@@ -79,4 +97,4 @@ function publicState(event, actor) {
   return state;
 }
 
-module.exports = { names, admin, categories, VoteError, transition, publicState };
+module.exports = { names, admin, categories, VoteError, authenticate, transition, publicState };
