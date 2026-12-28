@@ -1,0 +1,48 @@
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test voting rules and check JavaScript
+        run: |
+          node --test functions/voting.test.js
+          node --check functions/index.js
+          node --check public/app.js
+          node --check public/chart.js
+      - name: Configure API endpoint
+        env:
+          VOTING_API_URL: ${{ vars.VOTING_API_URL }}
+        run: |
+          node -e 'const fs = require("node:fs"); const apiUrl = process.env.VOTING_API_URL || ""; if (apiUrl && new URL(apiUrl).protocol !== "https:") throw new Error("VOTING_API_URL must use HTTPS"); fs.writeFileSync("public/config.json", JSON.stringify({ apiUrl }));'
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

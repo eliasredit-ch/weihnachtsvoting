@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141713">
+  <title>Spiel­leitung · Weihnachtsvoting</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body class="projection" data-admin>
+  <header class="top"><a href="./admin.html" class="brand"><span aria-hidden="true">✦</span> WEIHNACHTSESSEN</a><button type="button" class="quiet" id="logout" hidden>Abmelden</button></header>
+  <main>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <section id="screen"></section>
+  </main>
+  <dialog id="comments" aria-labelledby="comments-title">
+    <header class="dialog-head"><h2 id="comments-title">Kommentare</h2><form method="dialog"><button class="quiet" autofocus>Schliessen</button></form></header>
+    <div id="comments-body"></div>
+  </dialog>
+  <noscript>Bitte aktiviere JavaScript für die Spielleitung.</noscript>
+</body>
+</html>
