@@ -233,23 +233,26 @@ function player(round) {
 function showComments(round) {
   const body = document.querySelector("#comments-body");
   const sections = categories.map((name, i) => {
-    const { comment, score } = round.self[i];
+    const own = round.self?.[i];
     const group = round.group?.[i];
     const section = document.createElement("section");
     const heading = document.createElement("h3");
     heading.textContent = name;
-    const ownScore = document.createElement("span");
-    ownScore.textContent = `Selbst: ${score}`;
-    heading.append(ownScore);
+    if (own) {
+      const ownScore = document.createElement("span");
+      ownScore.textContent = `Selbst: ${own.score}`;
+      heading.append(ownScore);
+    }
     if (group) {
       const average = document.createElement("span");
+      average.className = "group-score";
       average.textContent = `Gruppe Ø: ${group.score.toLocaleString("de-CH", { maximumFractionDigits: 2 })}`;
       heading.append(average);
     }
     section.append(heading);
-    if (comment) {
+    if (own?.comment) {
       const self = document.createElement("p");
-      self.textContent = `${round.target} (Selbstbewertung): ${comment}`;
+      self.textContent = `${round.target} (Selbstbewertung): ${own.comment}`;
       section.append(self);
     }
     if (group?.comments.length) {
@@ -290,16 +293,17 @@ function projector(round, completed = []) {
       });
     }
   } else if (round.phase === "voting") {
-    const ready = round.received === round.total;
+    const ready = round.received > 0;
     screen.innerHTML = `<div class="live-vote">
       <div class="live-status">
         ${hero("LIVE · ABSTIMMUNG", round.target, "Die Runde stimmt ab. Bis zur Auflösung bleiben die Bewertungen geheim.")}
         <div class="panel progress"><strong>${round.received} / ${round.total}</strong><p>Bewertungen eingegangen</p>
           <progress value="${round.received}" max="${round.total}" aria-label="Eingegangene Bewertungen"></progress></div>
         <div class="controls">
-          <button id="reveal" class="primary" data-ready="${ready}" ${ready ? "" : "disabled"}>Selbstbewertung zeigen</button>
+          <button id="reveal" class="primary" data-ready="${ready}" ${ready ? "" : "disabled"}>${round.received < round.total ? "Vorzeitig abschliessen" : "Selbstbewertung zeigen"}</button>
           <button id="cancel" class="quiet">Livevoting abbrechen</button>
         </div>
+        ${ready ? "" : '<p class="lead">Zum Abschliessen braucht es mindestens eine Stimme.</p>'}
       </div>
       ${portrait(round.target)}
     </div>`;
@@ -309,13 +313,17 @@ function projector(round, completed = []) {
       }
     });
   } else {
+    const finished = round.phase === "group";
+    const label = !finished ? "01 / 02 · SELBST" : round.self && round.group ? "02 / 02 · GRUPPE" : "ERGEBNIS";
+    const copy = !finished ? "So siehst du dich selbst." : !round.self ? "Keine Selbstbewertung abgegeben."
+      : !round.group ? "Nur die Selbstbewertung liegt vor." : "So sieht dich die Runde.";
     screen.innerHTML = `<div class="results">
       ${portrait(round.target)}
-      <div class="result-meta">${hero(round.group ? "02 / 02 · GRUPPE" : "01 / 02 · SELBST", round.target,
-        round.group ? "So sieht dich die Runde." : "So siehst du dich selbst.")}
-        <ul class="legend"><li><span></span>Selbstbewertung</li>${round.group ? "<li><span></span>Gruppenschnitt</li>" : ""}</ul>
+      <div class="result-meta">${hero(label, round.target, copy)}
+        <ul class="legend">${round.self ? "<li><span></span>Selbstbewertung</li>" : ""}
+          ${round.group ? '<li class="group-score"><span></span>Gruppenschnitt</li>' : ""}</ul>
         <button id="open-comments" class="quiet">Kommentare öffnen</button>
-        <div class="controls">${round.group
+        <div class="controls">${finished
           ? '<button id="back" class="primary">Zurück zur Admin-Startseite</button>'
           : '<button id="reveal" class="primary">Gruppenschnitt zeigen</button>'}</div>
       </div>
@@ -332,7 +340,9 @@ function projector(round, completed = []) {
     void performAction("start", { target, version: state.version });
   });
   screen.querySelector("#reveal")?.addEventListener("click", () => {
-    void performAction("reveal", { roundId: round.id, phase: round.phase });
+    const early = round.phase === "voting" && round.received < round.total;
+    if (early && !window.confirm(`Voting für ${round.target} vorzeitig abschliessen?\n\n${round.received} von ${round.total} Stimmen sind eingegangen. Danach sind keine weiteren Bewertungen möglich. Nur abgegebene Stimmen zählen.`)) return;
+    void performAction("reveal", { roundId: round.id, phase: round.phase, early });
   });
 }
 

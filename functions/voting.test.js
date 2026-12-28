@@ -54,6 +54,37 @@ test("counts scores without comments and only shows non-empty comments", () => {
   assert.deepEqual(publicState(event, admin).round.group[0], { score: 16 / 7, comments: ["Sebi: Super"] });
 });
 
+test("a single vote of either kind produces a final result that can be reopened", () => {
+  const close = { action: "reveal", phase: "voting", roundId: 1, early: true };
+  assert.throws(() => transition(start(), admin, close), { status: 409 });
+  for (const voter of ["Tim", "Sebi"]) {
+    const active = vote(start(), voter, entries(5, "Gut"));
+    const closed = transition(active, admin, close);
+    const round = publicState(closed, admin).round;
+    assert.equal(round.phase, "group");
+    assert.equal(round.received, 1);
+    assert.deepEqual(round.self?.[0], voter === "Tim" ? { score: 5, comment: "Gut" } : undefined);
+    assert.deepEqual(round.group?.[0], voter === "Sebi" ? { score: 5, comments: ["Sebi: Gut"] } : undefined);
+    const next = transition(closed, admin, { action: "start", target: "Elias", version: closed.version });
+    assert.deepEqual(completedRounds(next, [closed.round]), [round]);
+  }
+});
+
+test("early closing requires admin confirmation and averages only submitted peer votes", () => {
+  const close = { action: "reveal", phase: "voting", roundId: 1, early: true };
+  const active = vote(vote(start(), "Tim", entries(6, "Selbst")), "Sebi", entries(2, "Gut"));
+  assert.throws(() => transition(active, "Tim", close), { status: 403 });
+  assert.throws(() => reveal(active, "voting"), { status: 409 });
+  const self = transition(active, admin, close);
+  assert.equal(publicState(self, admin).round.self[0].score, 6);
+  assert.equal(publicState(self, admin).round.group, undefined);
+  assert.throws(() => vote(self, "Elias", entries(4, "")), { status: 409 });
+  const result = reveal(self, "self");
+  assert.deepEqual(publicState(result, admin).round.group[0], { score: 2, comments: ["Sebi: Gut"] });
+  const three = transition(vote(active, "Elias", entries(4, "")), admin, close);
+  assert.equal(completedRounds(reveal(three, "self"), [])[0].group[0].score, 3);
+});
+
 test("history includes the latest released result per person without exposing ballots", () => {
   let event = start();
   for (const name of names) event = vote(event, name, entries(5, "Gut"));

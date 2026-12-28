@@ -22,10 +22,10 @@ export function radar(categories, self, group) {
     `${name}: ${entries[i].score.toLocaleString("de-CH", { maximumFractionDigits: 2 })}`).join(", ");
   return `<svg viewBox="0 0 700 450" role="img" aria-labelledby="chart-title chart-desc">
     <title id="chart-title">Bewertungen im Spinnendiagramm</title>
-    <desc id="chart-desc">Skala 1 bis 6. Selbst: ${describe(self)}.${group ? ` Gruppe: ${describe(group)}.` : ""}</desc>
+    <desc id="chart-desc">Skala 1 bis 6.${self ? ` Selbst: ${describe(self)}.` : ""}${group ? ` Gruppe: ${describe(group)}.` : ""}</desc>
     ${rings}${axes}
     ${[1, 2, 3, 4, 5, 6].map((tick) => `<text class="tick" x="357" y="${229 - tick * 27}">${tick}</text>`).join("")}
-    <polygon class="series self" points="${polygon(scores(self))}"/>
+    ${self ? `<polygon class="series self" points="${polygon(scores(self))}"/>` : ""}
     ${group ? `<polygon class="series group" points="${polygon(scores(group))}"/>` : ""}
   </svg>`;
 }

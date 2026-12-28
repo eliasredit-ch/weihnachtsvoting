@@ -71,10 +71,13 @@ function transition(event, actor, input) {
     if (actor !== admin) throw new VoteError(403, "Nur die Spielleitung kann die Auflösung starten.");
     if (input.phase !== round.phase) throw new VoteError(409, "Diese Ansicht ist nicht mehr aktuell.");
     if (round.phase === "voting") {
-      if (!names.every((name) => Object.hasOwn(round.votes, name))) {
-        throw new VoteError(409, "Es fehlen noch Bewertungen.");
+      const received = Object.keys(round.votes).length;
+      if (!received) throw new VoteError(409, "Mindestens eine Stimme ist nötig.");
+      if (input.early !== true && received < names.length) {
+        throw new VoteError(409, "Bitte bestätige den vorzeitigen Abschluss.");
       }
-      return { ...event, round: { ...round, phase: "self" } };
+      const phase = received > 1 && Object.hasOwn(round.votes, round.target) ? "self" : "group";
+      return { ...event, round: { ...round, phase } };
     }
     if (round.phase === "self") return { ...event, round: { ...round, phase: "group" } };
   }
@@ -89,10 +92,10 @@ function publicState(event, actor) {
     id, target, phase, received: Object.keys(votes).length, total: names.length,
     hasVoted: Object.hasOwn(votes, actor),
   };
-  if (actor === admin && (phase === "self" || phase === "group")) round.self = votes[target];
+  if (actor === admin && (phase === "self" || phase === "group") && votes[target]) round.self = votes[target];
   if (actor === admin && phase === "group") {
-    const group = names.filter((name) => name !== target);
-    round.group = categories.map((_, index) => {
+    const group = names.filter((name) => name !== target && Object.hasOwn(votes, name));
+    if (group.length) round.group = categories.map((_, index) => {
       const entries = group.map((name) => votes[name][index]);
       return {
         score: entries.reduce((sum, entry) => sum + entry.score, 0) / entries.length,

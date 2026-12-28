@@ -97,14 +97,14 @@ progress { display: block; width: 100%; accent-color: var(--green); }
 .legend { list-style: none; padding: 0; }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .legend span { width: 22px; border-top: 3px solid var(--green); }
-.legend li + li span { border-top: 3px dashed var(--coral); }
+.legend .group-score span { border-top: 3px dashed var(--coral); }
 dialog { color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px; width: min(100% - 32px, 45rem); max-height: 80dvh; }
 dialog::backdrop { background: #000b; }
 .dialog-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 #comments-body section { border-top: 1px solid var(--border); padding: 12px 0; overflow-wrap: anywhere; }
 #comments-body h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
 #comments-body h3 span { font-size: 1rem; color: var(--green); font-variant-numeric: tabular-nums; }
-#comments-body h3 span + span { color: var(--coral); }
+#comments-body h3 .group-score { color: var(--coral); }
 #comments-body p, #comments-body ul { margin: 6px 0; }
 @media (max-width: 980px) {
   .results { grid-template-columns: minmax(11rem, .8fr) minmax(0, 2fr); }
