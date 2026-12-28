@@ -17,7 +17,6 @@ const notice = document.querySelector("#notice");
 const logout = document.querySelector("#logout");
 const dialog = document.querySelector("#comments");
 const storageKey = admin ? "weihnachtsvoting-admin" : "weihnachtsvoting-player";
-const submissionKey = "weihnachtsvoting-submission";
 const config = await fetch("./config.json", { cache: "no-cache" }).then((response) => {
   if (!response.ok) throw new Error("Konfiguration fehlt.");
   return response.json();
@@ -41,7 +40,8 @@ function message(text = "", error = false) {
 }
 
 function personPicker(field, prompt) {
-  return `<fieldset class="person-picker"><legend>${prompt}</legend><div class="person-grid">
+  return `<fieldset class="person-picker" aria-label="${prompt}">
+    ${field === "target" ? `<legend>${prompt}</legend>` : ""}<div class="person-grid">
     ${people.map(({ name, image }) => `<label class="person-option">
       <input type="radio" name="${field}" value="${name}" required>
       <img src="${image}" alt="" width="160" height="160">
@@ -61,10 +61,8 @@ function hero(label, title, copy) {
 
 function login() {
   logout.hidden = true;
-  screen.innerHTML = `${hero(admin ? "SPIELLEITUNG · PROJEKTOR" : "DIE JAHRESAUSWERTUNG",
-    admin ? "Die grosse Auflösung." : "Die Runde urteilt.",
-    admin ? "Starte die Runden und zeige die Ergebnisse auf dem grossen Bildschirm."
-      : "Sechs Kategorien. Acht Meinungen. Erst abstimmen, dann gemeinsam auflösen.")}
+  screen.innerHTML = `${admin ? hero("SPIELLEITUNG · PROJEKTOR", "Die grosse Auflösung.",
+    "Starte die Runden und zeige die Ergebnisse auf dem grossen Bildschirm.") : ""}
     <form class="panel login">
       ${admin ? "" : personPicker("actor", "Wer bist du?")}
       <label for="code">${admin ? "Admin-Code" : "Gemeinsamer Gruppencode"}</label>
@@ -105,7 +103,6 @@ async function request(action, payload = {}, candidate = identity) {
 function signOut() {
   if (dialog?.open) dialog.close();
   sessionStorage.removeItem(storageKey);
-  if (!admin) sessionStorage.removeItem(submissionKey);
   identity = null;
   state = null;
   renderedRound = "";
@@ -162,21 +159,16 @@ async function sync() {
   }
 }
 
-async function mutate(action, payload, confirmation = "") {
+async function mutate(action, payload) {
   if (busy) return;
   mutation++;
   setBusy(true);
   try {
     state = await request(action, payload);
-    if (action === "vote") {
-      sessionStorage.setItem(submissionKey, JSON.stringify({
-        actor: identity.actor, roundId: payload.roundId, entries: payload.entries,
-      }));
-    }
     renderedRound = "";
     connectionLost = false;
     render();
-    message(confirmation);
+    message();
   } catch (error) {
     if (error.status === 401) signOut();
     message(error.message, true);
@@ -185,28 +177,31 @@ async function mutate(action, payload, confirmation = "") {
   }
 }
 
-function votingForm(hasVoted, entries) {
+function votingForm() {
   const fields = categories.map((name, index) => {
     const ratings = Array.from({ length: 6 }, (_, i) => {
       const score = i + 1;
-      return `<label class="rating"><input type="radio" name="score-${index}" value="${score}" required
-        ${entries?.[index]?.score === score ? "checked" : ""}><span>${score}</span></label>`;
+      return `<label class="rating"><input type="radio" name="score-${index}" value="${score}" required><span>${score}</span></label>`;
     }).join("");
     return `<fieldset class="panel category"><legend><span>0${index + 1}</span> ${name}</legend>
       <div class="ratings">${ratings}</div>
-      <label for="comment-${index}">Kommentar</label>
-      <textarea id="comment-${index}" name="comment-${index}" rows="2" maxlength="300" required placeholder="Ein Satz dazu …"></textarea>
+      <label for="comment-${index}">Kommentar (optional)</label>
+      <textarea id="comment-${index}" name="comment-${index}" rows="2" maxlength="300" placeholder="Ein Satz dazu …"></textarea>
     </fieldset>`;
   }).join("");
   return `<form id="ballot">${fields}<div class="submit">
-    <button class="primary">${hasVoted ? "Änderungen speichern" : "Bewertung abschicken"}</button>
+    <button class="primary">Bewertung abschicken</button>
   </div></form>`;
 }
 
 function player(round) {
-  if (round?.phase !== "voting") sessionStorage.removeItem(submissionKey);
   if (!round) {
     screen.innerHTML = hero("BEREIT FÜRS VOTING", `Hoi ${identity.actor}.`, "Warte, bis die Spielleitung die erste Runde startet.");
+    return;
+  }
+  if (round.hasVoted) {
+    screen.innerHTML = hero("BEWERTUNG GESPEICHERT", `Danke, ${identity.actor}!`,
+      "Warte auf die nächste Runde. Sobald die Spielleitung sie startet, erscheint hier automatisch dein neuer Stimmzettel.");
     return;
   }
   if (round.phase !== "voting") {
@@ -214,37 +209,36 @@ function player(round) {
     return;
   }
   const self = round.target === identity.actor;
-  const submission = JSON.parse(sessionStorage.getItem(submissionKey));
-  const entries = submission?.actor === identity.actor && submission.roundId === round.id ? submission.entries : null;
   screen.innerHTML = hero(self ? "SELBSTBEWERTUNG" : "DEIN STIMMZETTEL", self ? "Jetzt bist du dran." : `Bewerte ${round.target}.`,
-    `${round.hasVoted ? "Für diesen Namen ist eine Bewertung gespeichert. Änderungen sind bis zur Auflösung möglich. " : ""}1 ist die tiefste Note, 6 die höchste. Deine Antworten bleiben bis zur Auflösung geheim.`) + votingForm(round.hasVoted, entries);
-  entries?.forEach(({ comment }, i) => { screen.querySelector(`#comment-${i}`).value = comment; });
+    "1 ist die tiefste Note, 6 die höchste. Deine Antworten bleiben bis zur Auflösung geheim.") + votingForm();
   screen.querySelector("#ballot").addEventListener("submit", (event) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const entries = categories.map((_, i) => ({ score: Number(values.get(`score-${i}`)), comment: values.get(`comment-${i}`).trim() }));
-    if (entries.some(({ comment }) => !comment)) {
-      message("Bitte schreibe zu jeder Kategorie einen Kommentar.", true);
-      return;
-    }
-    void mutate("vote", { roundId: round.id, entries }, "Deine Bewertung wurde gespeichert.");
+    void mutate("vote", { roundId: round.id, entries });
   });
 }
 
 function showComments(round) {
   const body = document.querySelector("#comments-body");
-  body.replaceChildren(...categories.map((name, i) => {
+  const sections = categories.map((name, i) => {
+    const comment = round.self[i].comment;
+    const comments = round.group?.[i].comments;
+    if (!comment && !comments?.length) return null;
     const section = document.createElement("section");
     const heading = document.createElement("h3");
     heading.textContent = name;
-    const self = document.createElement("p");
-    self.textContent = `Selbst: ${round.self[i].comment}`;
-    section.append(heading, self);
-    if (round.group) {
+    section.append(heading);
+    if (comment) {
+      const self = document.createElement("p");
+      self.textContent = `Selbst: ${comment}`;
+      section.append(self);
+    }
+    if (comments?.length) {
       const label = document.createElement("p");
       label.textContent = "Kommentare aus der Runde";
       const list = document.createElement("ul");
-      for (const comment of round.group[i].comments) {
+      for (const comment of comments) {
         const item = document.createElement("li");
         item.textContent = comment;
         list.append(item);
@@ -252,7 +246,9 @@ function showComments(round) {
       section.append(label, list);
     }
     return section;
-  }));
+  }).filter(Boolean);
+  body.replaceChildren(...sections);
+  if (!sections.length) body.textContent = "Keine Kommentare vorhanden.";
   dialog.showModal();
 }
 
@@ -277,10 +273,13 @@ function projector(round) {
         round.group ? "So sieht dich die Runde." : "So siehst du dich selbst.")}
         <ul class="legend"><li><span></span>Selbstbewertung</li>${round.group ? "<li><span></span>Gruppenschnitt</li>" : ""}</ul>
         <button id="open-comments" class="quiet">Kommentare öffnen</button>
-        ${round.group ? startForm() : '<div class="controls"><button id="reveal" class="primary">Gruppenschnitt zeigen</button></div>'}
+        <div class="controls">${round.group
+          ? '<button id="back" class="primary">Zurück zur Admin-Startseite</button>'
+          : '<button id="reveal" class="primary">Gruppenschnitt zeigen</button>'}</div>
       </div>
       <div class="panel chart">${radar(categories, round.self, round.group)}</div></div>`;
     screen.querySelector("#open-comments").addEventListener("click", () => showComments(round));
+    screen.querySelector("#back")?.addEventListener("click", () => projector(null));
   }
   screen.querySelector("#start")?.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -294,7 +293,7 @@ function projector(round) {
 
 function render() {
   const round = state.round;
-  const key = `${round?.id}:${round?.phase}:${admin ? round?.received : ""}`;
+  const key = `${round?.id}:${round?.phase}:${admin ? round?.received : round?.hasVoted}`;
   if (renderedRound === key) return;
   renderedRound = key;
   if (admin) projector(round);

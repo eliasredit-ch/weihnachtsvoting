@@ -35,10 +35,11 @@ function ballot(entries) {
     if (!entry || !Number.isInteger(entry.score) || entry.score < 1 || entry.score > 6) {
       throw new VoteError(400, "Die Noten müssen zwischen 1 und 6 liegen.");
     }
-    if (typeof entry.comment !== "string" || !entry.comment.trim() || entry.comment.length > 300) {
-      throw new VoteError(400, "Pro Kategorie ist ein Kommentar mit maximal 300 Zeichen nötig.");
+    const { comment = "" } = entry;
+    if (typeof comment !== "string" || comment.length > 300) {
+      throw new VoteError(400, "Kommentare dürfen maximal 300 Zeichen lang sein.");
     }
-    return { score: entry.score, comment: entry.comment.trim() };
+    return { score: entry.score, comment: comment.trim() };
   });
 }
 
@@ -89,7 +90,7 @@ function publicState(event, actor) {
       const entries = group.map((entries) => entries[index]);
       return {
         score: entries.reduce((sum, entry) => sum + entry.score, 0) / entries.length,
-        comments: entries.map((entry) => entry.comment).sort((a, b) => a.localeCompare(b, "de")),
+        comments: entries.map((entry) => entry.comment).filter(Boolean).sort((a, b) => a.localeCompare(b, "de")),
       };
     });
   }

@@ -44,6 +44,17 @@ test("does not return individual ballots to participants and reveals self before
   assert.equal(group.comments.includes("Tim text"), false);
 });
 
+test("counts scores without comments and only shows non-empty comments", () => {
+  let event = vote(start(), "Tim", categories.map(() => ({ score: 6 })));
+  for (const name of names.filter((name) => name !== "Tim")) {
+    event = vote(event, name, name === "Elias" ? entries(4, " Super ") : entries(2, "  "));
+  }
+  event = reveal(event, "voting");
+  assert.deepEqual(publicState(event, admin).round.self[0], { score: 6, comment: "" });
+  event = reveal(event, "self");
+  assert.deepEqual(publicState(event, admin).round.group[0], { score: 16 / 7, comments: ["Super"] });
+});
+
 test("blocks unauthorized, incomplete, duplicate and stale state transitions", () => {
   let event = start("Elias");
   assert.throws(() => transition(undefined, "Elias", { action: "start", target: "Elias", version: 0 }), { status: 403 });
@@ -51,7 +62,8 @@ test("blocks unauthorized, incomplete, duplicate and stale state transitions", (
   assert.throws(() => vote(event, admin, entries(4, "Kein Stimmzettel")), { status: 403 });
   assert.throws(() => reveal(event, "voting"), { status: 409 });
   assert.throws(() => vote(event, "Elias", entries(7, "Oops")), { status: 400 });
-  assert.throws(() => vote(event, "Elias", entries(2, " ")), { status: 400 });
+  assert.throws(() => vote(event, "Elias", entries(2, "x".repeat(301))), { status: 400 });
+  assert.throws(() => vote(event, "Elias", entries(2, 42)), { status: 400 });
   for (const name of names) event = vote(event, name, entries(2, "Original"));
   event = vote(event, "Elias", entries(4, "Korrektur"));
   assert.equal(publicState(event, "Fabio").round.received, 8);
