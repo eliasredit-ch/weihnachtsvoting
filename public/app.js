@@ -236,6 +236,78 @@ function showComments(round) {
   dialog.showModal();
 }
 
+async function exportResults() {
+  if (busy) return;
+  setBusy(true);
+  try {
+    const data = await request("export");
+    if (!data.results.length) {
+      message("Es gibt noch keine abgeschlossenen Runden zum Exportieren.", true);
+      return;
+    }
+    printResults(data.results);
+    message();
+  } catch (error) {
+    if (error.status === 401) signOut();
+    message(error.message, true);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function printResults(results) {
+  const report = document.createElement("div");
+  report.className = "report";
+  const title = document.createElement("h1");
+  title.textContent = "Weihnachtsvoting · Ergebnisse";
+  report.append(title);
+  const actions = document.createElement("div");
+  actions.className = "report-actions";
+  actions.innerHTML = '<button class="primary" id="print-results">Als PDF drucken</button> <button class="quiet" id="back-to-results">Zurück zur Regie</button>';
+  report.append(actions);
+
+  for (const result of results) {
+    const section = document.createElement("article");
+    section.className = "export-result";
+    const heading = document.createElement("h2");
+    heading.textContent = result.target;
+    const chart = document.createElement("div");
+    chart.className = "panel chart";
+    chart.innerHTML = radar(categories, result.self, result.group);
+    const comments = document.createElement("div");
+    comments.className = "export-comments";
+    for (const [index, category] of categories.entries()) {
+      const categorySection = document.createElement("section");
+      categorySection.className = "export-category";
+      const categoryHeading = document.createElement("h3");
+      categoryHeading.textContent = category;
+      const self = document.createElement("p");
+      self.textContent = `Selbst: ${result.self[index].comment}`;
+      const groupLabel = document.createElement("p");
+      groupLabel.textContent = "Kommentare aus der Runde";
+      const list = document.createElement("ul");
+      for (const comment of result.group[index].comments) {
+        const item = document.createElement("li");
+        item.textContent = comment;
+        list.append(item);
+      }
+      categorySection.append(categoryHeading, self, groupLabel, list);
+      comments.append(categorySection);
+    }
+    section.append(heading, chart, comments);
+    report.append(section);
+  }
+
+  screen.classList.add("export-report");
+  screen.replaceChildren(report);
+  document.body.classList.add("printing");
+  screen.querySelector("#print-results").addEventListener("click", () => window.print());
+  screen.querySelector("#back-to-results").addEventListener("click", () => {
+    renderedRound = "";
+    render();
+  });
+}
+
 function startForm() {
   return `<form id="start" class="controls"><div><label for="target">Wer ist als Nächstes dran?</label>
     <select name="target" id="target" required><option value="">Person auswählen</option>${options()}</select></div>
@@ -257,10 +329,11 @@ function projector(round) {
         round.group ? "So sieht dich die Runde." : "So siehst du dich selbst.")}
         <ul class="legend"><li><span></span>Selbstbewertung</li>${round.group ? "<li><span></span>Gruppenschnitt</li>" : ""}</ul>
         <button id="open-comments" class="quiet">Kommentare öffnen</button>
-        ${round.group ? startForm() : '<div class="controls"><button id="reveal" class="primary">Gruppenschnitt zeigen</button></div>'}
+        ${round.group ? `${startForm()}<div class="controls"><button id="export-results" class="quiet">Alle Ergebnisse als PDF exportieren</button></div>` : '<div class="controls"><button id="reveal" class="primary">Gruppenschnitt zeigen</button></div>'}
       </div>
       <div class="panel chart">${radar(categories, round.self, round.group)}</div></div>`;
     screen.querySelector("#open-comments").addEventListener("click", () => showComments(round));
+    screen.querySelector("#export-results")?.addEventListener("click", exportResults);
   }
   screen.querySelector("#start")?.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -276,6 +349,8 @@ function render() {
   const round = state.round;
   const key = `${round?.id}:${round?.phase}:${admin ? round?.received : ""}`;
   if (renderedRound === key) return;
+  document.body.classList.remove("printing");
+  screen.classList.remove("export-report");
   renderedRound = key;
   if (admin) projector(round);
   else player(round);

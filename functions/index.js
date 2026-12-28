@@ -3,13 +3,13 @@ const { getFirestore } = require("firebase-admin/firestore");
 const { defineSecret } = require("firebase-functions/params");
 const { onRequest } = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
-const { VoteError, authenticate, transition, publicState } = require("./voting");
+const { admin, VoteError, authenticate, transition, publicState, publicResults } = require("./voting");
 
 initializeApp();
 const invites = defineSecret("VOTING_INVITES");
 const db = getFirestore();
 const event = db.collection("voting").doc("current");
-const actions = new Set(["state", "start", "vote", "reveal"]);
+const actions = new Set(["state", "start", "vote", "reveal", "export"]);
 
 exports.voting = onRequest({ region: "europe-west1", cors: true, secrets: [invites], maxInstances: 3 }, async (req, res) => {
   res.set("Cache-Control", "no-store");
@@ -23,6 +23,17 @@ exports.voting = onRequest({ region: "europe-west1", cors: true, secrets: [invit
     authenticate(input.actor, req.get("Authorization")?.replace(/^Bearer /, ""), invites.value());
     if (input.action === "state") {
       res.json(publicState((await event.get()).data(), input.actor));
+      return;
+    }
+    if (input.action === "export") {
+      if (input.actor !== admin) throw new VoteError(403, "Nur die Spielleitung kann Ergebnisse exportieren.");
+      const [current, archive] = await Promise.all([event.get(), event.collection("archive").get()]);
+      const rounds = [...archive.docs.map((snapshot) => snapshot.data()), current.data()?.round];
+      res.json({
+        version: current.data()?.version ?? 0,
+        round: null,
+        results: publicResults(rounds, input.actor),
+      });
       return;
     }
     const state = await db.runTransaction(async (tx) => {
