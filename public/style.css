@@ -73,13 +73,15 @@ progress { display: block; width: 100%; accent-color: var(--green); }
 .person-option img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: center; filter: saturate(.85); transition: filter .15s, transform .15s; }
 .person-option span { display: block; padding: 7px 5px; text-align: center; }
 .completed { padding: 0; color: var(--text); border-color: var(--green); font-size: .88rem; }
-.completed .badge { position: absolute; top: 6px; left: 6px; background: var(--green); color: var(--bg); border-radius: 8px; padding: 3px 8px; }
+.completed .badge { width: fit-content; margin: 0 auto 6px; background: var(--green); color: var(--bg); border-radius: 8px; padding: 3px 8px; }
 .completed .result-link { color: var(--green); padding-top: 0; }
 .completed:hover .result-link { text-decoration: underline; }
 .person-option:has(input:checked) { border-color: var(--green); box-shadow: 0 0 0 2px var(--green); }
 .person-option:has(input:checked) img { filter: none; transform: scale(1.025); }
 .person-option:has(input:focus-visible) { outline: 3px solid var(--coral); outline-offset: 3px; }
 .start-form { display: grid; gap: 14px; margin-top: 20px; }
+.start-form .person-option img { height: auto; aspect-ratio: 3 / 4; object-position: center top; transform-origin: top; }
+.start-form .person-option img[src$="elias.jpg"] { object-position: 40% top; }
 .start-form > .primary { justify-self: start; }
 .results { display: grid; grid-template-columns: minmax(12rem, .9fr) minmax(14rem, 1fr) minmax(0, 2.2fr); align-items: center; gap: 16px; }
 .result-portrait { align-self: stretch; position: relative; min-height: 28rem; margin: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; }
