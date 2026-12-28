@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { names, admin, categories, authenticate, transition, publicState } = require("./voting");
+const { names, admin, categories, authenticate, transition, publicState, completedRounds } = require("./voting");
 
 const entries = (score, comment) => categories.map(() => ({ score, comment }));
 const start = (target = "Tim") => transition(undefined, admin, { action: "start", target, version: 0 });
@@ -52,6 +52,41 @@ test("counts scores without comments and only shows non-empty comments", () => {
   assert.deepEqual(publicState(event, admin).round.self[0], { score: 6, comment: "" });
   event = reveal(event, "self");
   assert.deepEqual(publicState(event, admin).round.group[0], { score: 16 / 7, comments: ["Sebi: Super"] });
+});
+
+test("history includes the latest released result per person without exposing ballots", () => {
+  let event = start();
+  for (const name of names) event = vote(event, name, entries(5, "Gut"));
+  event = reveal(reveal(event, "voting"), "self");
+  const archive = [event.round, { ...event.round, id: 2, target: "Fabio" }];
+  const current = { version: 3, round: { ...event.round, id: 3 } };
+  const results = completedRounds(current, archive);
+  assert.deepEqual(results.map((round) => round.id).sort(), [2, 3]);
+  assert.equal(results.find((round) => round.target === "Tim").group[0].comments[0], "Elias: Gut");
+  assert.equal(results[0].votes, undefined);
+  current.round.phase = "self";
+  assert.deepEqual(completedRounds(current, archive).map((round) => round.id), [1, 2]);
+});
+
+test("only the admin can cancel the current live round; a restart rejects old ballots", () => {
+  const cancel = { action: "cancel", roundId: 1 };
+  const active = vote(start(), "Elias", entries(5, "Test"));
+  assert.throws(() => transition(active, "Elias", cancel), { status: 403 });
+  const cleared = transition(active, admin, cancel);
+  assert.equal(cleared.round, null);
+  const restarted = transition(cleared, admin, { action: "start", target: "Tim", version: cleared.version });
+  assert.equal(publicState(restarted, admin).round.received, 0);
+  assert.throws(() => transition(restarted, admin, cancel), { status: 409 });
+  assert.throws(() => vote(restarted, "Elias", entries(5, "Veraltet")), { status: 409 });
+
+  let full = active;
+  for (const name of names) full = vote(full, name, entries(4, ""));
+  const revealed = reveal(full, "voting");
+  assert.throws(() => transition(revealed, admin, cancel), { status: 409 });
+  const previous = reveal(revealed, "self");
+  const next = transition(previous, admin, { action: "start", target: "Fabio", version: previous.version });
+  const after = transition(next, admin, { action: "cancel", roundId: next.round.id });
+  assert.deepEqual(completedRounds(after, [previous.round]), [publicState(previous, admin).round]);
 });
 
 test("blocks unauthorized, incomplete, duplicate and stale state transitions", () => {

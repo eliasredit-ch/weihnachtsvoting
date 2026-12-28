@@ -56,6 +56,12 @@ function transition(event, actor, input) {
   }
   if (!round || round.id !== roundId) throw new VoteError(409, "Diese Runde ist nicht mehr aktuell.");
 
+  if (action === "cancel") {
+    if (actor !== admin) throw new VoteError(403, "Nur die Spielleitung kann die Abstimmung abbrechen.");
+    if (round.phase !== "voting") throw new VoteError(409, "Die Abstimmung ist bereits geschlossen.");
+    return { version: event.version + 1, round: null };
+  }
+
   if (action === "vote") {
     if (!names.includes(actor)) throw new VoteError(403, "Die Spielleitung stimmt nicht ab.");
     if (round.phase !== "voting") throw new VoteError(409, "Die Abstimmung ist geschlossen.");
@@ -98,4 +104,14 @@ function publicState(event, actor) {
   return state;
 }
 
-module.exports = { names, admin, categories, VoteError, authenticate, transition, publicState };
+function completedRounds(current, archive) {
+  if (!current) return [];
+  const latest = new Map();
+  for (const round of [...archive, current?.round]) {
+    if (round?.phase !== "group" || !names.includes(round.target) || round.id > current.version) continue;
+    if ((latest.get(round.target)?.id ?? 0) < round.id) latest.set(round.target, round);
+  }
+  return Array.from(latest.values(), (round) => publicState({ round }, admin).round);
+}
+
+module.exports = { names, admin, categories, VoteError, authenticate, transition, publicState, completedRounds };

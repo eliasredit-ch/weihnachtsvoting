@@ -39,14 +39,20 @@ function message(text = "", error = false) {
   notice.classList.toggle("error", error);
 }
 
-function personPicker(field, prompt) {
+function personPicker(field, prompt, completed = []) {
   return `<fieldset class="person-picker" aria-label="${prompt}">
     ${field === "target" ? `<legend>${prompt}</legend>` : ""}<div class="person-grid">
-    ${people.map(({ name, image }) => `<label class="person-option">
-      <input type="radio" name="${field}" value="${name}" required>
-      <img src="${image}" alt="" width="160" height="160">
-      <span>${name}</span>
-    </label>`).join("")}
+    ${people.map(({ name, image }) => {
+      const card = `<img src="${image}" alt="" width="160" height="160"><span>${name}</span>`;
+      if (completed.some((round) => round.target === name)) {
+        return `<button type="button" class="person-option completed" data-result="${name}">
+          ${card}<span class="badge">✓ Bewertet</span><span class="result-link">Ergebnis öffnen</span>
+        </button>`;
+      }
+      return `<label class="person-option">
+        <input type="radio" name="${field}" value="${name}" required>${card}
+      </label>`;
+    }).join("")}
   </div></fieldset>`;
 }
 
@@ -92,10 +98,14 @@ async function request(action, payload = {}, candidate = identity) {
     throw new Error("Keine Verbindung zum Voting. Bitte versuche es erneut.");
   }
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data || !Number.isInteger(data.version) || !Object.hasOwn(data, "round")) {
+  if (!response.ok || !data || !Number.isInteger(data.version) || !Object.hasOwn(data, "round") ||
+      (action === "history" && !Array.isArray(data.completed))) {
     const error = new Error(data?.error ?? "Das Voting ist gerade nicht erreichbar.");
     error.status = response.status;
     throw error;
+  }
+  if (admin && action !== "history" && !data.round && data.version > 0 && state?.version !== data.version) {
+    return request("history", {}, candidate);
   }
   return data;
 }
@@ -113,8 +123,9 @@ function signOut() {
 
 function setBusy(value) {
   busy = value;
-  const button = screen.querySelector("button.primary");
-  if (button) button.disabled = value || button.dataset.ready === "false" || !config?.apiUrl;
+  for (const button of screen.querySelectorAll("button.primary, #cancel")) {
+    button.disabled = value || button.dataset.ready === "false" || !config?.apiUrl;
+  }
   logout.disabled = value;
 }
 
@@ -159,7 +170,7 @@ async function sync() {
   }
 }
 
-async function mutate(action, payload) {
+async function performAction(action, payload) {
   if (busy) return;
   mutation++;
   setBusy(true);
@@ -168,7 +179,7 @@ async function mutate(action, payload) {
     renderedRound = "";
     connectionLost = false;
     render();
-    message();
+    message(action === "cancel" ? "Abstimmung abgebrochen. Die Bewertungen dieser Runde wurden gelöscht." : "");
   } catch (error) {
     if (error.status === 401) signOut();
     message(error.message, true);
@@ -196,7 +207,7 @@ function votingForm() {
 
 function player(round) {
   if (!round) {
-    screen.innerHTML = hero("BEREIT FÜRS VOTING", `Hoi ${identity.actor}.`, "Warte, bis die Spielleitung die erste Runde startet.");
+    screen.innerHTML = hero("BEREIT FÜRS VOTING", `Hoi ${identity.actor}.`, "Warte, bis die Spielleitung eine Runde startet.");
     return;
   }
   if (round.hasVoted) {
@@ -215,7 +226,7 @@ function player(round) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const entries = categories.map((_, i) => ({ score: Number(values.get(`score-${i}`)), comment: values.get(`comment-${i}`).trim() }));
-    void mutate("vote", { roundId: round.id, entries });
+    void performAction("vote", { roundId: round.id, entries });
   });
 }
 
@@ -258,14 +269,26 @@ function showComments(round) {
   dialog.showModal();
 }
 
-function startForm() {
-  return `<form id="start" class="start-form">${personPicker("target", "Wer ist als Nächstes dran?")}
-    <button class="primary">Voting starten</button></form>`;
+function startForm(completed) {
+  const done = completed.length === people.length;
+  return `<form id="start" class="start-form">
+    ${personPicker("target", done ? "Ergebnisse" : "Wer ist als Nächstes dran?", completed)}
+    ${done ? "" : '<button class="primary">Voting starten</button>'}</form>`;
 }
 
-function projector(round) {
+function projector(round, completed = []) {
   if (!round) {
-    screen.innerHTML = hero("SPIELLEITUNG · PROJEKTOR", "Bühne frei.", "Die Jungs stimmen auf ihren Handys ab. Die Auflösung erscheint hier.") + startForm();
+    const done = completed.length === people.length;
+    screen.innerHTML = hero("SPIELLEITUNG · PROJEKTOR", done ? "Alle sind durch." : "Bühne frei.",
+      completed.length ? "Klicke auf eine bewertete Person, um ihr Ergebnis nochmals zu öffnen." :
+        "Die Jungs stimmen auf ihren Handys ab. Die Auflösung erscheint hier.") + startForm(completed);
+    for (const button of screen.querySelectorAll("[data-result]")) {
+      button.addEventListener("click", () => {
+        if (busy) return;
+        projector(completed.find((result) => result.target === button.dataset.result), completed);
+        window.scrollTo(0, 0);
+      });
+    }
   } else if (round.phase === "voting") {
     const ready = round.received === round.total;
     screen.innerHTML = `<div class="live-vote">
@@ -273,10 +296,18 @@ function projector(round) {
         ${hero("LIVE · ABSTIMMUNG", round.target, "Die Runde stimmt ab. Bis zur Auflösung bleiben die Bewertungen geheim.")}
         <div class="panel progress"><strong>${round.received} / ${round.total}</strong><p>Bewertungen eingegangen</p>
           <progress value="${round.received}" max="${round.total}" aria-label="Eingegangene Bewertungen"></progress></div>
-        <div class="controls"><button id="reveal" class="primary" data-ready="${ready}" ${ready ? "" : "disabled"}>Selbstbewertung zeigen</button></div>
+        <div class="controls">
+          <button id="reveal" class="primary" data-ready="${ready}" ${ready ? "" : "disabled"}>Selbstbewertung zeigen</button>
+          <button id="cancel" class="quiet">Livevoting abbrechen</button>
+        </div>
       </div>
       ${portrait(round.target)}
     </div>`;
+    screen.querySelector("#cancel").addEventListener("click", () => {
+      if (window.confirm(`Livevoting für ${round.target} abbrechen?\n\nAlle Bewertungen und Kommentare dieser Runde werden unwiderruflich gelöscht. Frühere Ergebnisse bleiben erhalten.`)) {
+        void performAction("cancel", { roundId: round.id });
+      }
+    });
   } else {
     screen.innerHTML = `<div class="results">
       ${portrait(round.target)}
@@ -290,24 +321,27 @@ function projector(round) {
       </div>
       <div class="panel chart">${radar(categories, round.self, round.group)}</div></div>`;
     screen.querySelector("#open-comments").addEventListener("click", () => showComments(round));
-    screen.querySelector("#back")?.addEventListener("click", () => projector(null));
+    screen.querySelector("#back")?.addEventListener("click", () => {
+      if (completed.length) projector(null, completed);
+      else void performAction("history");
+    });
   }
   screen.querySelector("#start")?.addEventListener("submit", (event) => {
     event.preventDefault();
     const target = new FormData(event.currentTarget).get("target");
-    void mutate("start", { target, version: state.version });
+    void performAction("start", { target, version: state.version });
   });
   screen.querySelector("#reveal")?.addEventListener("click", () => {
-    void mutate("reveal", { roundId: round.id, phase: round.phase });
+    void performAction("reveal", { roundId: round.id, phase: round.phase });
   });
 }
 
 function render() {
   const round = state.round;
-  const key = `${round?.id}:${round?.phase}:${admin ? round?.received : round?.hasVoted}`;
+  const key = `${state.version}:${round?.phase}:${admin ? round?.received : round?.hasVoted}`;
   if (renderedRound === key) return;
   renderedRound = key;
-  if (admin) projector(round);
+  if (admin) projector(state.completed && round?.phase === "group" ? null : round, state.completed);
   else {
     player(round);
     window.scrollTo(0, 0);

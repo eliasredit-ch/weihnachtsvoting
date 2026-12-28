@@ -3,13 +3,13 @@ const { getFirestore } = require("firebase-admin/firestore");
 const { defineSecret } = require("firebase-functions/params");
 const { onRequest } = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
-const { VoteError, authenticate, transition, publicState } = require("./voting");
+const { VoteError, admin, authenticate, transition, publicState, completedRounds } = require("./voting");
 
 initializeApp();
 const invites = defineSecret("VOTING_INVITES");
 const db = getFirestore();
 const event = db.collection("voting").doc("current");
-const actions = new Set(["state", "start", "vote", "reveal"]);
+const actions = new Set(["state", "history", "start", "vote", "reveal", "cancel"]);
 
 exports.voting = onRequest({ region: "europe-west1", cors: true, secrets: [invites], maxInstances: 3 }, async (req, res) => {
   res.set("Cache-Control", "no-store");
@@ -21,6 +21,16 @@ exports.voting = onRequest({ region: "europe-west1", cors: true, secrets: [invit
     const input = req.body;
     if (!input || !actions.has(input.action)) throw new VoteError(400, "Unbekannte Aktion.");
     authenticate(input.actor, req.get("Authorization")?.replace(/^Bearer /, ""), invites.value());
+    if (input.action === "history") {
+      if (input.actor !== admin) throw new VoteError(403, "Nur die Spielleitung kann Ergebnisse öffnen.");
+      const current = (await event.get()).data();
+      const archive = await event.collection("archive").get();
+      res.json({
+        ...publicState(current, admin),
+        completed: completedRounds(current, archive.docs.map((doc) => doc.data())),
+      });
+      return;
+    }
     if (input.action === "state") {
       res.json(publicState((await event.get()).data(), input.actor));
       return;
