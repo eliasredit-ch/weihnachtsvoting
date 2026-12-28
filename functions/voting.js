@@ -1,9 +1,9 @@
 const { timingSafeEqual } = require("node:crypto");
 
-const names = ["Elias", "Fabio", "Gianluca", "Jonas", "Michi", "Noah", "Sebastian", "Tim"];
+const names = ["Elias", "Fabio", "Gianni", "Jonas", "Michi", "Noah", "Sebi", "Tim"];
 const categories = ["Dating", "Sidequests", "Karriere", "Selbstentwicklung", "Fits", "Lacher"];
 const admin = "Admin";
-const isCode = (value) => typeof value === "string" && /^[a-f0-9]{32}$/.test(value);
+const isCode = (value) => typeof value === "string" && /^\d{6}$/.test(value);
 
 class VoteError extends Error {
   constructor(status, message) {
@@ -19,10 +19,10 @@ function authenticate(actor, code, secret) {
   }
   const codes = JSON.parse(secret);
   if (!isCode(codes?.Gruppe) || !isCode(codes?.[admin]) || codes.Gruppe === codes[admin]) {
-    throw new Error("VOTING_INVITES must contain distinct 32-character hex codes for Gruppe and Admin.");
+    throw new Error("VOTING_INVITES must contain distinct 6-digit codes for Gruppe and Admin.");
   }
   const expected = actor === admin ? codes[admin] : codes.Gruppe;
-  if (!timingSafeEqual(Buffer.from(code, "hex"), Buffer.from(expected, "hex"))) {
+  if (!timingSafeEqual(Buffer.from(code), Buffer.from(expected))) {
     throw new VoteError(401, denied);
   }
 }

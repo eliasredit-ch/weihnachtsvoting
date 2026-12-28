@@ -1,6 +1,15 @@
 import { radar } from "./chart.js";
 
-const names = ["Elias", "Fabio", "Gianluca", "Jonas", "Michi", "Noah", "Sebastian", "Tim"];
+const people = [
+  { name: "Elias", image: "./people/elias.jpg" },
+  { name: "Fabio", image: "./people/fabio.jpg" },
+  { name: "Gianni", image: "./people/gianni.jpg" },
+  { name: "Jonas", image: "./people/jonas.jpg" },
+  { name: "Michi", image: "./people/michi.jpg" },
+  { name: "Noah", image: "./people/noah.jpg" },
+  { name: "Sebi", image: "./people/sebi.jpg" },
+  { name: "Tim", image: "./people/tim.jpg" },
+];
 const categories = ["Dating", "Sidequests", "Karriere", "Selbstentwicklung", "Fits", "Lacher"];
 const admin = document.body.hasAttribute("data-admin");
 const screen = document.querySelector("#screen");
@@ -31,8 +40,19 @@ function message(text = "", error = false) {
   notice.classList.toggle("error", error);
 }
 
-function options() {
-  return names.map((name) => `<option>${name}</option>`).join("");
+function personPicker(field, prompt) {
+  return `<fieldset class="person-picker"><legend>${prompt}</legend><div class="person-grid">
+    ${people.map(({ name, image }) => `<label class="person-option">
+      <input type="radio" name="${field}" value="${name}" required>
+      <img src="${image}" alt="" width="160" height="160">
+      <span>${name}</span>
+    </label>`).join("")}
+  </div></fieldset>`;
+}
+
+function portrait(name) {
+  const person = people.find((entry) => entry.name === name);
+  return person ? `<figure class="result-portrait"><img src="${person.image}" alt="${person.name}"><figcaption>${person.name}</figcaption></figure>` : "";
 }
 
 function hero(label, title, copy) {
@@ -46,9 +66,9 @@ function login() {
     admin ? "Starte die Runden und zeige die Ergebnisse auf dem grossen Bildschirm."
       : "Sechs Kategorien. Acht Meinungen. Erst abstimmen, dann gemeinsam auflösen.")}
     <form class="panel login">
-      ${admin ? "" : `<label for="actor">Wer bist du?</label><select id="actor" name="actor" required><option value="">Name auswählen</option>${options()}</select>`}
+      ${admin ? "" : personPicker("actor", "Wer bist du?")}
       <label for="code">${admin ? "Admin-Code" : "Gemeinsamer Gruppencode"}</label>
-      <input id="code" name="code" type="password" spellcheck="false" autocapitalize="off" autocomplete="off" required>
+      <input id="code" name="code" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" spellcheck="false" autocapitalize="off" autocomplete="off" required>
       <button class="primary" ${config?.apiUrl ? "" : "disabled"}>${admin ? "Regie öffnen" : "Einsteigen"}</button>
     </form>`;
   if (!config?.apiUrl) message("Das Firebase-Backend ist noch nicht verbunden.", true);
@@ -237,8 +257,7 @@ function showComments(round) {
 }
 
 function startForm() {
-  return `<form id="start" class="controls"><div><label for="target">Wer ist als Nächstes dran?</label>
-    <select name="target" id="target" required><option value="">Person auswählen</option>${options()}</select></div>
+  return `<form id="start" class="start-form">${personPicker("target", "Wer ist als Nächstes dran?")}
     <button class="primary">Voting starten</button></form>`;
 }
 
@@ -253,6 +272,7 @@ function projector(round) {
         <div class="controls"><button id="reveal" class="primary" data-ready="${ready}" ${ready ? "" : "disabled"}>Selbstbewertung zeigen</button></div>`;
   } else {
     screen.innerHTML = `<div class="results">
+      ${portrait(round.target)}
       <div class="result-meta">${hero(round.group ? "02 / 02 · GRUPPE" : "01 / 02 · SELBST", round.target,
         round.group ? "So sieht dich die Runde." : "So siehst du dich selbst.")}
         <ul class="legend"><li><span></span>Selbstbewertung</li>${round.group ? "<li><span></span>Gruppenschnitt</li>" : ""}</ul>

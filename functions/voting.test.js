@@ -8,8 +8,8 @@ const vote = (event, name, input) => transition(event, name, { action: "vote", r
 const reveal = (event, phase, actor = admin) => transition(event, actor, { action: "reveal", roundId: 1, phase });
 
 test("accepts one code for all participants but requires a separate admin code", () => {
-  const groupCode = "a".repeat(32);
-  const adminCode = "b".repeat(32);
+  const groupCode = "123456";
+  const adminCode = "654321";
   const secret = JSON.stringify({ Gruppe: groupCode, Admin: adminCode });
   for (const name of names) authenticate(name, groupCode, secret);
   authenticate(admin, adminCode, secret);
