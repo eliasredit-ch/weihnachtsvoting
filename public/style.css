@@ -18,6 +18,9 @@ button, select { cursor: pointer; }
 .top { min-height: 68px; padding: 10px clamp(16px, 5vw, 68px); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
 .brand { color: var(--text); text-decoration: none; font-size: .78rem; font-weight: 850; letter-spacing: .16em; }
 .brand span { color: var(--green); margin-right: .4em; font-size: 1.15rem; }
+.projection .top { flex-wrap: wrap; gap: 8px; }
+#export { margin-left: auto; color: var(--green); }
+#report { display: none; }
 main { width: min(100% - 32px, 40rem); margin: clamp(24px, 6vw, 78px) auto 0; padding-bottom: 40px; }
 .projection main { width: min(100% - 32px, 74rem); }
 .hero { margin-bottom: clamp(20px, 4vw, 36px); }
@@ -137,3 +140,29 @@ dialog::backdrop { background: #000b; }
   .login .person-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 .person-option img[src$="sebi.jpg"], .result-portrait img[src$="sebi.jpg"] { object-position: left top; }
+
+@page { size: A4 portrait; margin: 14mm; }
+@media print {
+  body:has(#report) { background: white; min-height: 0; color-scheme: light; }
+  body:has(#report) > :not(#report) { display: none; }
+  #report {
+    display: block; font: 10pt/1.35 system-ui, sans-serif; color: var(--text);
+    --text: #17251c; --muted: #45564b; --border: #acb9af; --green: #14613b; --coral: #a83d29;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  #report article + article { break-before: page; }
+  #report header { display: flex; justify-content: space-between; color: var(--green); border-bottom: 1pt solid; padding-bottom: 2mm; }
+  #report h2 { font: bold 26pt Georgia, serif; margin: 3mm 0; }
+  .report-visual { display: grid; grid-template-columns: 49mm 1fr; align-items: center; gap: 4mm; margin-bottom: 4mm; break-inside: avoid; }
+  .report-visual img { width: 49mm; height: 68mm; object-fit: cover; object-position: center top; border-radius: 3mm; }
+  .report-visual .chart { padding: 0; }
+  .report-visual .legend { display: flex; justify-content: center; gap: 5mm; margin: 0; font-size: 9pt; }
+  #report section { border-top: .5pt solid var(--border); padding: 2mm 0; overflow-wrap: anywhere; break-inside: avoid; }
+  #report h3 { display: flex; gap: 4mm; align-items: baseline; margin: 0; font-size: 12pt; break-after: avoid; }
+  #report h3 span { font-size: 10pt; color: var(--green); }
+  #report h3 span:first-child { margin-left: auto; }
+  #report h3 .group-score { color: var(--coral); }
+  #report p, #report ul { margin: 1mm 0; }
+  #report ul { padding-left: 5mm; }
+  #report li { break-inside: avoid; }
+}

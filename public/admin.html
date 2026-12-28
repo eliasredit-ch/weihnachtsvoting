@@ -9,7 +9,11 @@
   <script type="module" src="./app.js"></script>
 </head>
 <body class="projection" data-admin>
-  <header class="top"><a href="./admin.html" class="brand"><span aria-hidden="true">✦</span> Brüetsche Wiehnachtsesse 2026</a><button type="button" class="quiet" id="logout" hidden>Abmelden</button></header>
+  <header class="top">
+    <a href="./admin.html" class="brand"><span aria-hidden="true">✦</span> Brüetsche Wiehnachtsesse 2026</a>
+    <button type="button" class="quiet" id="export" hidden>Alle als PDF exportieren</button>
+    <button type="button" class="quiet" id="logout" hidden>Abmelden</button>
+  </header>
   <main>
     <p class="notice" id="notice" role="status" hidden></p>
     <section id="screen"></section>

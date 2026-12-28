@@ -9,6 +9,8 @@ Acht Personen, sechs Kategorien und eine gemeinsame Auflösung. Die Teilnehmende
 
 Bis zur Auflösung kann die Spielleitung neben dem Stimmenzähler «Livevoting abbrechen» wählen. Nach der Bestätigung werden nur die Stimmen und Kommentare der laufenden Runde gelöscht. Frühere Ergebnisse bleiben erhalten. Die Person kann erneut ausgewählt werden.
 
+**PDF-Export:** In der angemeldeten Admin-Ansicht «Alle als PDF exportieren» anklicken und im Druckdialog «Als PDF speichern» wählen. Das gemeinsame Dokument enthält pro Person das letzte abgeschlossene Ergebnis mit Foto, Spinnendiagramm, Noten und namentlichen Kommentaren. Laufende Runden sind nicht enthalten. Das PDF nur mit dem vorgesehenen Personenkreis teilen.
+
 ## Einmalig einrichten
 
 **Firebase:** Erstelle in der [Firebase-Konsole](https://console.firebase.google.com/) ein eigenes Projekt für das Voting. Google Analytics und die Registrierung einer Firebase-Web-App sind nicht nötig. Aktiviere den Blaze-Tarif mit einer Zahlungsmethode für Cloud Functions und lege unter **Firestore Database** die Standarddatenbank (`(default)`) im Native-Modus an, idealerweise an einem europäischen Standort. Wähle den Produktionsmodus, damit die Datenbank nicht öffentlich ist. Das Deployment übernimmt die Regeln aus `firestore.rules`, die sämtliche direkten Client-Zugriffe sperren. Installiere Node.js 22 und führe im Repo-Ordner in PowerShell aus (`DEINE-PROJEKT-ID` jeweils durch die Projekt-ID in der Firebase-Konsole ersetzen):

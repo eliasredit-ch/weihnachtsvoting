@@ -15,6 +15,7 @@ const admin = document.body.hasAttribute("data-admin");
 const screen = document.querySelector("#screen");
 const notice = document.querySelector("#notice");
 const logout = document.querySelector("#logout");
+const exportButton = document.querySelector("#export");
 const dialog = document.querySelector("#comments");
 const storageKey = admin ? "weihnachtsvoting-admin" : "weihnachtsvoting-player";
 const config = await fetch("./config.json", { cache: "no-cache" }).then((response) => {
@@ -67,6 +68,7 @@ function hero(label, title, copy) {
 
 function login() {
   logout.hidden = true;
+  if (exportButton) exportButton.hidden = true;
   screen.innerHTML = `${admin ? hero("SPIELLEITUNG · PROJEKTOR", "Die grosse Auflösung.",
     "Starte die Runden und zeige die Ergebnisse auf dem grossen Bildschirm.") : ""}
     <form class="panel login">
@@ -127,6 +129,7 @@ function setBusy(value) {
     button.disabled = value || button.dataset.ready === "false" || !config?.apiUrl;
   }
   logout.disabled = value;
+  if (exportButton) exportButton.disabled = value;
 }
 
 async function signIn(candidate) {
@@ -137,6 +140,7 @@ async function signIn(candidate) {
     identity = candidate;
     sessionStorage.setItem(storageKey, JSON.stringify(candidate));
     logout.hidden = false;
+    if (exportButton) exportButton.hidden = false;
     message();
     render();
   } catch (error) {
@@ -230,9 +234,8 @@ function player(round) {
   });
 }
 
-function showComments(round) {
-  const body = document.querySelector("#comments-body");
-  const sections = categories.map((name, i) => {
+function categorySections(round) {
+  return categories.map((name, i) => {
     const own = round.self?.[i];
     const group = round.group?.[i];
     const section = document.createElement("section");
@@ -268,8 +271,56 @@ function showComments(round) {
     }
     return section;
   });
-  body.replaceChildren(...sections);
+}
+
+function showComments(round) {
+  document.querySelector("#comments-body").replaceChildren(...categorySections(round));
   dialog.showModal();
+}
+
+function legend(round) {
+  return `<ul class="legend">${round.self ? "<li><span></span>Selbstbewertung</li>" : ""}
+    ${round.group ? '<li class="group-score"><span></span>Gruppenschnitt</li>' : ""}</ul>`;
+}
+
+async function exportResults() {
+  if (busy || !admin || !identity) return;
+  setBusy(true);
+  message("PDF wird vorbereitet. Im Druckdialog «Als PDF speichern» wählen.");
+  const report = document.createElement("div");
+  report.id = "report";
+  try {
+    const { completed } = await request("history");
+    if (!completed.length) {
+      message("Noch keine abgeschlossenen Bewertungen für den Export vorhanden.");
+      return;
+    }
+    for (const { name, image } of people) {
+      const round = completed.find((entry) => entry.target === name);
+      if (!round) continue;
+      const article = document.createElement("article");
+      article.innerHTML = `<header><strong>Brüetsche Wiehnachtsesse 2026</strong>
+        <span>${round.received} von ${round.total} Stimmen</span></header>
+        <h2>${name}</h2>
+        <div class="report-visual">
+          <img src="${image}" alt="${name}">
+          <div class="chart">${radar(categories, round.self, round.group, `report-${name}`)}${legend(round)}</div>
+        </div>`;
+      article.append(...categorySections(round));
+      report.append(article);
+    }
+    document.body.append(report);
+    await Promise.all([...report.querySelectorAll("img")].map((image) => image.decode()));
+    window.addEventListener("afterprint", () => report.remove(), { once: true });
+    window.print();
+    message();
+  } catch (error) {
+    report.remove();
+    if (error.status === 401) signOut();
+    message(error.name === "EncodingError" ? "Ein Foto konnte nicht geladen werden. Bitte erneut versuchen." : error.message, true);
+  } finally {
+    setBusy(false);
+  }
 }
 
 function startForm(completed) {
@@ -320,8 +371,7 @@ function projector(round, completed = []) {
     screen.innerHTML = `<div class="results">
       ${portrait(round.target)}
       <div class="result-meta">${hero(label, round.target, copy)}
-        <ul class="legend">${round.self ? "<li><span></span>Selbstbewertung</li>" : ""}
-          ${round.group ? '<li class="group-score"><span></span>Gruppenschnitt</li>' : ""}</ul>
+        ${legend(round)}
         <button id="open-comments" class="quiet">Kommentare öffnen</button>
         <div class="controls">${finished
           ? '<button id="back" class="primary">Zurück zur Admin-Startseite</button>'
@@ -359,6 +409,7 @@ function render() {
 }
 
 logout.addEventListener("click", signOut);
+exportButton?.addEventListener("click", exportResults);
 login();
 const stored = sessionStorage.getItem(storageKey);
 if (stored && config?.apiUrl) await signIn(JSON.parse(stored));
