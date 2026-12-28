@@ -5,6 +5,7 @@ Acht Personen, sechs Kategorien und eine gemeinsame Auflösung. Die Teilnehmende
 1. Auf dem Handy den eigenen Namen wählen, den gemeinsamen Gruppencode eingeben und warten, bis die Spielleitung eine Person auswählt.
 2. Jede Person vergibt pro Kategorie eine Note von 1 bis 6 und schreibt einen Kommentar. Wer gerade bewertet wird, füllt denselben Stimmzettel für sich selbst aus. Änderungen sind bis zur Auflösung möglich. Gespeicherte Eingaben werden nur im selben Browser-Tab wieder vorausgefüllt.
 3. Sobald alle acht Stimmen da sind, zeigt die Spielleitung zuerst die Selbstbewertung und danach den Schnitt der sieben anderen im Spinnendiagramm. Der Kommentar-Dialog zeigt nur Beiträge der jeweils freigegebenen Stufe. Die Gruppenkommentare erscheinen ohne Namen, ausser jemand nennt sich im Freitext selbst.
+4. Nach Abschluss einer Runde kann die Spielleitung **Alle Ergebnisse als PDF exportieren** wählen. Der Bericht enthält für jede abgeschlossene Runde das Spinnendiagramm sowie darunter die Selbst- und anonymisierten Gruppenkommentare je Kategorie. Im Druckdialog **Als PDF speichern** auswählen.
 
 ## Einmalig einrichten
 

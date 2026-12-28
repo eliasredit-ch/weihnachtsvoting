@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { names, admin, categories, authenticate, transition, publicState } = require("./voting");
+const { names, admin, categories, authenticate, transition, publicState, publicResults } = require("./voting");
 
 const entries = (score, comment) => categories.map(() => ({ score, comment }));
 const start = (target = "Tim") => transition(undefined, admin, { action: "start", target, version: 0 });
@@ -42,6 +42,21 @@ test("does not return individual ballots to participants and reveals self before
   assert.equal(group.score, 10 / 7);
   assert.equal(group.comments.length, 7);
   assert.equal(group.comments.includes("Tim text"), false);
+});
+
+test("exports completed rounds in order with visualisation data and anonymous comments for admins only", () => {
+  let event = start();
+  for (const name of names) event = vote(event, name, entries(name === "Tim" ? 6 : 2, `${name} text`));
+  event = reveal(reveal(event, "voting"), "self");
+  const results = publicResults([{ ...event.round, id: 2 }, event.round], admin);
+  assert.deepEqual(results.map(({ id }) => id), [1, 2]);
+  assert.equal(results[0].target, "Tim");
+  assert.equal(results[0].self[0].comment, "Tim text");
+  assert.equal(results[0].group[0].score, 2);
+  assert.equal(results[0].group[0].comments.length, 7);
+  assert.equal(results[0].group[0].comments.includes("Tim text"), false);
+  assert.throws(() => publicResults([event.round], "Elias"), { status: 403 });
+  assert.deepEqual(publicResults([{ ...event.round, phase: "self" }], admin), []);
 });
 
 test("blocks unauthorized, incomplete, duplicate and stale state transitions", () => {

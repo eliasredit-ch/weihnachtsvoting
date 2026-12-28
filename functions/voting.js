@@ -97,4 +97,23 @@ function publicState(event, actor) {
   return state;
 }
 
-module.exports = { names, admin, categories, VoteError, authenticate, transition, publicState };
+function publicResults(rounds, actor) {
+  if (actor !== admin) throw new VoteError(403, "Nur die Spielleitung kann Ergebnisse exportieren.");
+  return rounds.filter((round) => round?.phase === "group").map((round) => {
+    const others = names.filter((name) => name !== round.target).map((name) => round.votes[name]);
+    return {
+      id: round.id,
+      target: round.target,
+      self: round.votes[round.target],
+      group: categories.map((_, index) => {
+        const entries = others.map((entries) => entries[index]);
+        return {
+          score: entries.reduce((sum, entry) => sum + entry.score, 0) / entries.length,
+          comments: entries.map((entry) => entry.comment).sort((a, b) => a.localeCompare(b, "de")),
+        };
+      }),
+    };
+  }).sort((a, b) => a.id - b.id);
+}
+
+module.exports = { names, admin, categories, VoteError, authenticate, transition, publicState, publicResults };
