@@ -81,7 +81,6 @@ progress { display: block; width: 100%; accent-color: var(--green); }
 .person-option:has(input:focus-visible) { outline: 3px solid var(--coral); outline-offset: 3px; }
 .start-form { display: grid; gap: 14px; margin-top: 20px; }
 .start-form .person-option img { height: auto; aspect-ratio: 3 / 4; object-position: center top; transform-origin: top; }
-.start-form .person-option img[src$="elias.jpg"] { object-position: 40% top; }
 .start-form > .primary { justify-self: start; }
 .results { display: grid; grid-template-columns: minmax(12rem, .9fr) minmax(14rem, 1fr) minmax(0, 2.2fr); align-items: center; gap: 16px; }
 .result-portrait { align-self: stretch; position: relative; min-height: 28rem; margin: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; }
@@ -137,3 +136,4 @@ dialog::backdrop { background: #000b; }
   body:has(.login .person-grid) .top { display: none; }
   .login .person-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
+.person-option img[src$="sebi.jpg"], .result-portrait img[src$="sebi.jpg"] { object-position: left top; }
